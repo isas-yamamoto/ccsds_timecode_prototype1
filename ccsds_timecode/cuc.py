@@ -91,19 +91,37 @@ class CCSDS_TimeCode_CUC(CCSDS_TimeCode):
         if total_seconds is None:
             return bytes()
 
-        # Calculate basic time octets
-        basic_time_octets = [
-            int(total_seconds // (256**i)) % 256
-            for i in reversed(range(self.num_basic_octets))
-        ]
+        integer_part = int(total_seconds)
+        fractional_part = total_seconds - integer_part
 
-        # Calculate fractional time octets
-        fractional_seconds = total_seconds - int(total_seconds)
-        fractional_time_octets = [
-            int(fractional_seconds * (256 ** (i + 1))) % 256
-            for i in range(self.num_fractional_octets)
-        ]
+        # Encode the integer part into basic time octets
+        basic_time_octets = []
+        for i in reversed(range(self.num_basic_octets)):
+            byte = (integer_part >> (8 * i)) & 0xFF
+            basic_time_octets.append(byte)
 
+        # Encode the fractional part with rounding
+        # Resolution of the fractional part: 1/256, 1/65536, etc.
+        resolution = 256**self.num_fractional_octets
+        fractional_value = round(fractional_part * resolution)
+
+        # Handle overflow from rounding (e.g., 0.9999999 becomes 1.0)
+        if fractional_value == resolution:
+            fractional_value = 0
+            for i in reversed(range(len(basic_time_octets))):
+                if basic_time_octets[i] < 255:
+                    basic_time_octets[i] += 1
+                    break
+                else:
+                    basic_time_octets[i] = 0
+
+        # Encode the fractional part into bytes
+        fractional_time_octets = []
+        for i in reversed(range(self.num_fractional_octets)):
+            byte = (fractional_value >> (8 * i)) & 0xFF
+            fractional_time_octets.append(byte)
+
+        # Combine and return the result
         return bytes(basic_time_octets + fractional_time_octets)
 
     def unpack_time_code(self, time_code: bytes) -> tuple:
