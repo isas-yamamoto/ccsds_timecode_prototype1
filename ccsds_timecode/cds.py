@@ -92,8 +92,8 @@ class CCSDS_TimeCode_CDS(CCSDS_TimeCode):
             units_per_sec = 1_000_000  # us
             units_per_ms = 1_000
         elif self.length_of_subms_segment == 0b10:
-            units_per_sec = 1_000_000_000  # ps
-            units_per_ms = 1_000_000
+            units_per_sec = 1_000_000_000_000  # ps
+            units_per_ms = 1_000_000_000
         else:
             raise ReservedForFutureUse("reserved for future use")
 
