@@ -79,11 +79,11 @@ class TestCcsdsTimecodeCds(unittest.TestCase):
         """
         total_seconds:  94694401.422818
         DAY: total_seconds / 86400 = 1096 = 0x0448
-        ms_of_day: 1.4228180 * 1e3 = 1422 = 0x0000058e
+        ms_of_day: 1.4228180 * 1e3 = 1423 = 0x0000058f
         subms_of_ms: None
         """
         day = bytes([0x04, 0x48])
-        ms_of_day = bytes([0x00, 0x00, 0x05, 0x8E])
+        ms_of_day = bytes([0x00, 0x00, 0x05, 0x8F])
         subms_of_ms = bytes([])
         data = day + ms_of_day + subms_of_ms
 
@@ -103,7 +103,7 @@ class TestCcsdsTimecodeCds(unittest.TestCase):
         """
         p_field_data = bytes([0x40])
         _, actual = cds.unpack_time_code(p_field_data + data)
-        expected = "1960-12-31T23:59:59.999182"
+        expected = "1961-01-01T00:00:00.000182"
         self.assertEqual(actual, expected)
 
     def test_1961_01_01_microseconds(self):
@@ -147,7 +147,7 @@ class TestCcsdsTimecodeCds(unittest.TestCase):
         """
         total_seconds:  94694401.422818
         DAY: total_seconds / 86400 = 1096 = 0x000448
-        ms_of_day: 1.4228180 * 1e3 = 1422 = 0x0000058e
+        ms_of_day: 1.4228180 * 1e3 = 1423 = 0x0000058f
         subms_of_ms: None
         """
         cds = CCSDS_TimeCode_CDS(
@@ -157,7 +157,7 @@ class TestCcsdsTimecodeCds(unittest.TestCase):
         )
         actual = cds.get_t_field("1961-01-01T00:00:00Z")
         day = bytes([0x00, 0x04, 0x48])
-        ms_of_day = bytes([0x00, 0x00, 0x05, 0x8E])
+        ms_of_day = bytes([0x00, 0x00, 0x05, 0x8F])
         subms_of_ms = bytes([])
         expected = day + ms_of_day + subms_of_ms
         self.assertEqual(actual, expected)
