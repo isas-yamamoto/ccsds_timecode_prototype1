@@ -85,11 +85,25 @@ class CCSDS_TimeCode_CDS(CCSDS_TimeCode):
                 - ms_of_day (int): Milliseconds within the current day.
                 - rem (float): Remaining fractional seconds.
         """
-        days = int(math.floor(total_seconds // 86400))
-        rem = total_seconds - (days * 86400)
-        ms_of_day = int(math.floor(rem * 1e3))
-        rem -= ms_of_day * 1e-3
-        return {"days": days, "ms_of_day": ms_of_day, "subms_of_ms": rem}
+        if self.length_of_subms_segment == 0b00:
+            units_per_sec = 1_000  # ms
+            units_per_ms = 1
+        elif self.length_of_subms_segment == 0b01:
+            units_per_sec = 1_000_000  # us
+            units_per_ms = 1_000
+        elif self.length_of_subms_segment == 0b10:
+            units_per_sec = 1_000_000_000  # ps
+            units_per_ms = 1_000_000
+        else:
+            raise ReservedForFutureUse("reserved for future use")
+
+        total_units = round(total_seconds * units_per_sec)
+        units_per_day = 86400 * units_per_sec
+
+        days, rem_units = divmod(total_units, units_per_day)
+        ms_of_day, subms_unit = divmod(rem_units, units_per_ms)
+        subms_of_ms = subms_unit
+        return {"days": int(days), "ms_of_day": int(ms_of_day), "subms_of_ms": subms_of_ms}
 
     def get_t_field(self, utc):
         """
@@ -117,11 +131,12 @@ class CCSDS_TimeCode_CDS(CCSDS_TimeCode):
             subms_octets = bytes([])
         else:
             if self.length_of_subms_segment == 0b01:
-                subms = contents["subms_of_ms"] * 1e6
+                subms = contents["subms_of_ms"]
                 subms_octets = pack(">H", int(subms))
             elif self.length_of_subms_segment == 0b10:
-                subms = contents["subms_of_ms"] * 1e12
+                subms = contents["subms_of_ms"]
                 subms_octets = pack(">I", int(subms))
+
         return day_octets + ms_octets + subms_octets
 
     def unpack_time_code(self, time_code: bytes) -> tuple:
